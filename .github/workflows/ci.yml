@@ -1,0 +1,43 @@
+name: Check API and migrations
+on: [push, pull_request]
+permissions:
+  contents: read
+
+jobs:
+  api:
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_DB: bis_test
+          POSTGRES_USER: bis
+          POSTGRES_PASSWORD: local_ci_only
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U bis -d bis_test"
+          --health-interval 3s --health-timeout 3s --health-retries 20
+    env:
+      BIS_TEST_POSTGRES: postgresql+psycopg://bis:local_ci_only@127.0.0.1:5432/bis_test
+      OPENBLAS_NUM_THREADS: "1"
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@v6
+        with:
+          version: "0.13.9"
+          enable-cache: true
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - name: Install audio tools
+        run: sudo apt-get update && sudo apt-get install -y ffmpeg
+      - run: uv sync --frozen --python 3.13
+      - run: uv lock --check
+      - run: uv run --frozen ruff check bis migrations scripts tests
+      - run: uv run --frozen ruff format --check bis migrations scripts tests
+      - run: uv run --frozen python -m pytest -q --cov=bis --cov-report=term-missing --cov-fail-under=85
+      - run: docker build --tag bis-api:ci .

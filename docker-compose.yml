@@ -1,57 +1,106 @@
+name: bis
+x-api: &api
+  image: ${BIS_IMAGE:-bis-api:local}
+  build: .
+  security_opt: [no-new-privileges:true]
+  cap_drop: [ALL]
+  init: true
+x-health: &health
+  test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8100/health',timeout=3).read()"]
+  interval: 5s
+  timeout: 4s
+  retries: 12
+  start_period: 8s
+x-cloud: &cloud-env
+  BIS_MODE: cloud
+  BIS_IDLE_SECONDS: ${BIS_IDLE_SECONDS:-3600}
+  BIS_SESSION_SECONDS: ${BIS_SESSION_SECONDS:-43200}
+  BIS_CLOUD_URL: postgresql+psycopg://bis:${POSTGRES_PASSWORD:?Run python3 scripts/init_env.py}@postgres:5432/bis
+  BIS_OFFLINE_SECONDS: ${BIS_OFFLINE_SECONDS:-0}
+  BIS_SYNC_SECONDS: ${BIS_SYNC_SECONDS:-5}
+  BIS_SECURE_COOKIES: ${BIS_SECURE_COOKIES:-true}
+x-station: &station-env
+  BIS_MODE: station
+  BIS_GUEST_SECONDS: ${BIS_GUEST_SECONDS:-21600}
+  BIS_STATION_ID: ${BIS_STATION_ID:-ST1}
+  BIS_ROOM_ID: ${BIS_ROOM_ID:-R1}
+  BIS_STATION_KEY: ${BIS_STATION_KEY:?Set BIS_STATION_KEY}
+  BIS_DRIVER_KEY: ${BIS_DRIVER_KEY:?Set BIS_DRIVER_KEY}
+  BIS_UPSTREAM: http://cloud:8100
+  NO_PROXY: localhost,127.0.0.1,cloud,station,postgres
+  no_proxy: localhost,127.0.0.1,cloud,station,postgres
+  BIS_OFFLINE_SECONDS: ${BIS_OFFLINE_SECONDS:-0}
+  BIS_SYNC_SECONDS: ${BIS_SYNC_SECONDS:-5}
+  BIS_SECURE_COOKIES: ${BIS_SECURE_COOKIES:-true}
 services:
-  db:
-    image: postgres
-    restart: always
-    user: postgres
-    volumes:
-      - aik-back-db-data:/var/lib/postgresql/data
+  postgres:
+    image: postgres:17-alpine
     environment:
-      - POSTGRES_USER=aik_back
-      - POSTGRES_DB=aik_back
-      - POSTGRES_PASSWORD=aik_back
-    expose:
-      - 5432
-    ports:
-      - "5432:5432"
-    healthcheck:
-      test: ["CMD", "pg_isready"]
-      interval: 5s
-      timeout: 10s
-      retries: 10
-
-  redis:
-    image: redis
-    restart: always
-    expose:
-      - 6379
-    ports:
-      - "6379:6379"
+      POSTGRES_USER: bis
+      POSTGRES_DB: bis
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD}
     volumes:
-      - aik-back-redis-data:/data
+      - pg:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD", "redis-cli", "ping"]
-      interval: 5s
-      timeout: 10s
-      retries: 10
-
-  minio:
-    image: minio/minio:RELEASE.2025-04-22T22-12-26Z
-    command: server /data --console-address ":9001"
-    ports:
-      - "9000:9000"
-      - "9001:9001"
+      test: ["CMD-SHELL", "pg_isready -U bis -d bis"]
+      interval: 3s
+      timeout: 3s
+      retries: 30
+    restart: unless-stopped
+  migrate-cloud:
+    <<: *api
+    environment: *cloud-env
+    depends_on:
+      postgres: {condition: service_healthy}
+    command: [migrate, cloud]
+  migrate-station:
+    <<: *api
+    environment: *station-env
+    volumes: [station:/var/lib/bis]
+    command: [migrate, station]
+  bootstrap:
+    <<: *api
+    profiles: [admin]
     environment:
-      MINIO_ROOT_USER: minioadmin
-      MINIO_ROOT_PASSWORD: minioadmin
-    volumes:
-      - aik-back-minio-data:/data
-    healthcheck:
-      test: ["CMD", "curl", "-f", "http://localhost:9000/minio/health/live"]
-      interval: 30s
-      timeout: 20s
-      retries: 3
-
+      <<: *cloud-env
+      BIS_REGISTRY_URL: ${BIS_REGISTRY_URL:-}
+      BIS_ROOM_ID: ${BIS_ROOM_ID:-R1}
+    depends_on:
+      migrate-cloud: {condition: service_completed_successfully}
+    command: [bootstrap, --help]
+  cloud:
+    <<: *api
+    environment:
+      <<: *cloud-env
+      BIS_LALAL_KEY: ${BIS_LALAL_KEY:-}
+      BIS_ASSEMBLY_KEY: ${BIS_ASSEMBLY_KEY:-}
+      BIS_ASSEMBLY_REGION: ${BIS_ASSEMBLY_REGION:-us}
+      BIS_ASSEMBLY_PROJECT: ${BIS_ASSEMBLY_PROJECT:-}
+      BIS_SPEECH_MODEL: ${BIS_SPEECH_MODEL:-assemblyai-stt-3-7}
+      BIS_S3_BUCKET: ${BIS_S3_BUCKET:-}
+      BIS_S3_ENDPOINT: ${BIS_S3_ENDPOINT:-}
+    volumes: [objects:/var/lib/bis]
+    depends_on:
+      migrate-cloud: {condition: service_completed_successfully}
+    healthcheck: *health
+    restart: unless-stopped
+  station:
+    <<: *api
+    environment: *station-env
+    volumes: [station:/var/lib/bis]
+    depends_on:
+      migrate-station: {condition: service_completed_successfully}
+    healthcheck: *health
+    restart: unless-stopped
+  web:
+    image: ${BIS_WEB_IMAGE:-bis-web:local}
+    build: ../aik-front
+    ports:
+      - "${BIS_WEB_BIND:-127.0.0.1}:${BIS_WEB_PORT:-8080}:8080"
+    depends_on:
+      station: {condition: service_healthy}
+    restart: unless-stopped
 volumes:
-  aik-back-db-data:
-  aik-back-redis-data:
-  aik-back-minio-data:
+  pg:
+  station:
+  objects:

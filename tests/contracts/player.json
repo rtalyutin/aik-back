@@ -1,0 +1,927 @@
+{
+  "$comment": "SA-30. Пульт ведущего и локальная станция v1.1.0",
+  "components": {
+    "schemas": {
+      "Problem": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string",
+            "minLength": 1
+          },
+          "detail": {
+            "type": "string",
+            "minLength": 1
+          },
+          "current_revision": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "correlation_id": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "required": [
+          "code"
+        ],
+        "additionalProperties": false
+      },
+      "Snapshot": {
+        "type": "object",
+        "properties": {
+          "channel": {
+            "type": "string",
+            "enum": [
+              "HALL",
+              "PREVIEW"
+            ]
+          },
+          "channel_rev": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "session_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "minLength": 1
+          },
+          "position_ms": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "rate": {
+            "type": "number",
+            "exclusiveMinimum": 0
+          },
+          "gain": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1
+          },
+          "semitones": {
+            "type": "integer"
+          },
+          "capabilities": {
+            "type": "object",
+            "description": "Границы rate, gain и semitones текущего устройства по SA-11."
+          },
+          "output_ready": {
+            "type": "boolean"
+          },
+          "last_event_seq": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "state": {
+            "enum": [
+              "idle",
+              "ready",
+              "playing",
+              "paused",
+              "ended",
+              "interrupted",
+              "stopped",
+              "blocked",
+              "unknown"
+            ]
+          },
+          "room_id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "station_id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "version_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "minLength": 1
+          },
+          "manifest_rev": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "minLength": 1
+          },
+          "launch_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "minLength": 1
+          }
+        },
+        "required": [
+          "channel",
+          "channel_rev",
+          "session_id",
+          "position_ms",
+          "rate",
+          "gain",
+          "semitones",
+          "capabilities",
+          "output_ready",
+          "last_event_seq",
+          "state",
+          "station_id",
+          "room_id",
+          "version_id",
+          "manifest_rev",
+          "launch_id"
+        ],
+        "additionalProperties": false,
+        "allOf": [
+          {
+            "if": {
+              "properties": {
+                "state": {
+                  "enum": [
+                    "ready",
+                    "playing",
+                    "paused",
+                    "ended",
+                    "interrupted",
+                    "stopped"
+                  ]
+                }
+              },
+              "required": [
+                "state"
+              ]
+            },
+            "then": {
+              "properties": {
+                "version_id": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "manifest_rev": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "session_id": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              },
+              "required": [
+                "version_id",
+                "manifest_rev",
+                "session_id"
+              ]
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "channel": {
+                  "const": "HALL"
+                },
+                "state": {
+                  "enum": [
+                    "ready",
+                    "playing",
+                    "paused",
+                    "ended",
+                    "interrupted",
+                    "stopped"
+                  ]
+                }
+              },
+              "required": [
+                "channel",
+                "state"
+              ]
+            },
+            "then": {
+              "properties": {
+                "launch_id": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              },
+              "required": [
+                "launch_id"
+              ]
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "channel": {
+                  "const": "PREVIEW"
+                }
+              },
+              "required": [
+                "channel"
+              ]
+            },
+            "then": {
+              "properties": {
+                "launch_id": {
+                  "type": "null"
+                }
+              },
+              "required": [
+                "launch_id"
+              ]
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "state": {
+                  "const": "idle"
+                }
+              },
+              "required": [
+                "state"
+              ]
+            },
+            "then": {
+              "properties": {
+                "version_id": {
+                  "type": "null"
+                },
+                "manifest_rev": {
+                  "type": "null"
+                },
+                "session_id": {
+                  "type": "null"
+                },
+                "launch_id": {
+                  "type": "null"
+                }
+              },
+              "required": [
+                "version_id",
+                "manifest_rev",
+                "session_id",
+                "launch_id"
+              ]
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "channel": {
+                  "const": "HALL"
+                }
+              },
+              "required": [
+                "channel"
+              ]
+            },
+            "then": {
+              "properties": {
+                "state": {
+                  "enum": [
+                    "idle",
+                    "ready",
+                    "playing",
+                    "paused",
+                    "ended",
+                    "interrupted",
+                    "unknown"
+                  ]
+                }
+              },
+              "required": [
+                "state"
+              ]
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "channel": {
+                  "const": "PREVIEW"
+                }
+              },
+              "required": [
+                "channel"
+              ]
+            },
+            "then": {
+              "properties": {
+                "state": {
+                  "enum": [
+                    "idle",
+                    "ready",
+                    "playing",
+                    "paused",
+                    "ended",
+                    "stopped",
+                    "blocked",
+                    "unknown"
+                  ]
+                }
+              },
+              "required": [
+                "state"
+              ]
+            }
+          }
+        ],
+        "description": "Атомарный снимок текущего канала. Для blocked/unknown недоступные идентификаторы равны null. Снимок относится к моменту позиции и last_event_seq. Опрос и восстановление описаны в readChannel."
+      },
+      "Receipt": {
+        "type": "object",
+        "properties": {
+          "command_id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "outcome": {
+            "type": "string",
+            "enum": [
+              "pending",
+              "applied",
+              "rejected",
+              "unknown"
+            ]
+          },
+          "channel": {
+            "type": "string",
+            "enum": [
+              "HALL",
+              "PREVIEW"
+            ]
+          },
+          "session_id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "preview_session_id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "channel_rev": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "applied_value": {
+            "type": "number"
+          },
+          "reason": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "required": [
+          "command_id",
+          "outcome"
+        ],
+        "additionalProperties": false
+      },
+      "Probe": {
+        "type": "object",
+        "properties": {
+          "probe_id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "ready": {
+            "type": "boolean"
+          },
+          "reason": {
+            "type": "string",
+            "minLength": 1,
+            "description": "Код причины. PREVIEW_OUTPUT — проверить отдельный выход; NOT_INSTALLED — дождаться установки. Для прочих кодов показать безопасную общую причину и разрешить повторную пробу. Ошибка LAN обрабатывается отдельно."
+          }
+        },
+        "required": [
+          "probe_id",
+          "ready"
+        ],
+        "additionalProperties": false,
+        "allOf": [
+          {
+            "if": {
+              "properties": {
+                "ready": {
+                  "const": false
+                }
+              },
+              "required": [
+                "ready"
+              ]
+            },
+            "then": {
+              "properties": {
+                "reason": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              },
+              "required": [
+                "reason"
+              ]
+            }
+          }
+        ]
+      },
+      "ChannelCommand": {
+        "oneOf": [
+          {
+            "type": "object",
+            "properties": {
+              "command_id": {
+                "type": "string",
+                "minLength": 1
+              },
+              "session_id": {
+                "type": "string",
+                "minLength": 1
+              },
+              "expected_rev": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "op": {
+                "const": "PAUSE"
+              },
+              "args": {
+                "type": "object",
+                "properties": {},
+                "additionalProperties": false
+              }
+            },
+            "required": [
+              "command_id",
+              "session_id",
+              "expected_rev",
+              "op",
+              "args"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "command_id": {
+                "type": "string",
+                "minLength": 1
+              },
+              "session_id": {
+                "type": "string",
+                "minLength": 1
+              },
+              "expected_rev": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "op": {
+                "const": "RESUME"
+              },
+              "args": {
+                "type": "object",
+                "properties": {},
+                "additionalProperties": false
+              }
+            },
+            "required": [
+              "command_id",
+              "session_id",
+              "expected_rev",
+              "op",
+              "args"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "command_id": {
+                "type": "string",
+                "minLength": 1
+              },
+              "session_id": {
+                "type": "string",
+                "minLength": 1
+              },
+              "expected_rev": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "op": {
+                "const": "STOP"
+              },
+              "args": {
+                "type": "object",
+                "properties": {},
+                "additionalProperties": false
+              }
+            },
+            "required": [
+              "command_id",
+              "session_id",
+              "expected_rev",
+              "op",
+              "args"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "command_id": {
+                "type": "string",
+                "minLength": 1
+              },
+              "session_id": {
+                "type": "string",
+                "minLength": 1
+              },
+              "expected_rev": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "op": {
+                "const": "SEEK"
+              },
+              "args": {
+                "type": "object",
+                "properties": {
+                  "position_ms": {
+                    "type": "integer",
+                    "minimum": 0
+                  }
+                },
+                "required": [
+                  "position_ms"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "required": [
+              "command_id",
+              "session_id",
+              "expected_rev",
+              "op",
+              "args"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "command_id": {
+                "type": "string",
+                "minLength": 1
+              },
+              "session_id": {
+                "type": "string",
+                "minLength": 1
+              },
+              "expected_rev": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "op": {
+                "const": "SET_GAIN"
+              },
+              "args": {
+                "type": "object",
+                "properties": {
+                  "gain": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 1
+                  }
+                },
+                "required": [
+                  "gain"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "required": [
+              "command_id",
+              "session_id",
+              "expected_rev",
+              "op",
+              "args"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "command_id": {
+                "type": "string",
+                "minLength": 1
+              },
+              "session_id": {
+                "type": "string",
+                "minLength": 1
+              },
+              "expected_rev": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "op": {
+                "const": "SET_TEMPO"
+              },
+              "args": {
+                "type": "object",
+                "properties": {
+                  "rate": {
+                    "type": "number",
+                    "exclusiveMinimum": 0
+                  }
+                },
+                "required": [
+                  "rate"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "required": [
+              "command_id",
+              "session_id",
+              "expected_rev",
+              "op",
+              "args"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "command_id": {
+                "type": "string",
+                "minLength": 1
+              },
+              "session_id": {
+                "type": "string",
+                "minLength": 1
+              },
+              "expected_rev": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "op": {
+                "const": "SET_KEY"
+              },
+              "args": {
+                "type": "object",
+                "properties": {
+                  "semitones": {
+                    "type": "integer"
+                  }
+                },
+                "required": [
+                  "semitones"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "required": [
+              "command_id",
+              "session_id",
+              "expected_rev",
+              "op",
+              "args"
+            ],
+            "additionalProperties": false
+          }
+        ]
+      },
+      "PendingReceipt": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/Receipt"
+          },
+          {
+            "properties": {
+              "outcome": {
+                "const": "pending"
+              }
+            },
+            "required": [
+              "outcome"
+            ]
+          }
+        ]
+      },
+      "PreviewReceipt": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/Receipt"
+          },
+          {
+            "properties": {
+              "outcome": {
+                "enum": [
+                  "applied",
+                  "rejected",
+                  "unknown"
+                ]
+              }
+            }
+          },
+          {
+            "properties": {
+              "channel": {
+                "const": "PREVIEW"
+              }
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "outcome": {
+                  "const": "applied"
+                }
+              },
+              "required": [
+                "outcome"
+              ]
+            },
+            "then": {
+              "required": [
+                "preview_session_id"
+              ],
+              "properties": {
+                "channel": {
+                  "const": "PREVIEW"
+                }
+              }
+            }
+          }
+        ]
+      },
+      "ChannelReceipt": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/Receipt"
+          },
+          {
+            "properties": {
+              "outcome": {
+                "enum": [
+                  "applied",
+                  "rejected",
+                  "unknown"
+                ]
+              }
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "outcome": {
+                  "const": "applied"
+                }
+              },
+              "required": [
+                "outcome"
+              ]
+            },
+            "then": {
+              "required": [
+                "channel",
+                "session_id",
+                "channel_rev"
+              ]
+            }
+          }
+        ]
+      },
+      "StoredReceipt": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/Receipt"
+          },
+          {
+            "if": {
+              "required": [
+                "preview_session_id"
+              ]
+            },
+            "then": {
+              "properties": {
+                "channel": {
+                  "const": "PREVIEW"
+                }
+              }
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "outcome": {
+                  "const": "applied"
+                }
+              },
+              "required": [
+                "outcome"
+              ]
+            },
+            "then": {
+              "anyOf": [
+                {
+                  "required": [
+                    "preview_session_id"
+                  ],
+                  "properties": {
+                    "channel": {
+                      "const": "PREVIEW"
+                    }
+                  }
+                },
+                {
+                  "required": [
+                    "channel",
+                    "session_id",
+                    "channel_rev"
+                  ]
+                }
+              ]
+            }
+          }
+        ]
+      },
+      "Background": {
+        "type": "object",
+        "properties": {
+          "enabled": {
+            "type": "boolean"
+          },
+          "revision": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "source_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "minLength": 1
+          }
+        },
+        "required": [
+          "enabled",
+          "revision",
+          "source_id"
+        ],
+        "additionalProperties": false,
+        "allOf": [
+          {
+            "if": {
+              "properties": {
+                "enabled": {
+                  "const": true
+                }
+              },
+              "required": [
+                "enabled"
+              ]
+            },
+            "then": {
+              "properties": {
+                "source_id": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              },
+              "required": [
+                "source_id"
+              ]
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "enabled": {
+                  "const": false
+                }
+              },
+              "required": [
+                "enabled"
+              ]
+            },
+            "then": {
+              "properties": {
+                "source_id": {
+                  "type": "null"
+                }
+              },
+              "required": [
+                "source_id"
+              ]
+            }
+          }
+        ]
+      }
+    }
+  }
+}

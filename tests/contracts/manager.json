@@ -1,0 +1,591 @@
+{
+  "$comment": "SA-30. Кабинет управляющего v1.1.0",
+  "components": {
+    "schemas": {
+      "Problem": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string",
+            "minLength": 1
+          },
+          "detail": {
+            "type": "string",
+            "minLength": 1
+          },
+          "current_revision": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "correlation_id": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "required": [
+          "code"
+        ],
+        "additionalProperties": false
+      },
+      "Source": {
+        "type": "object",
+        "properties": {
+          "source_id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "revision": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "verification_state": {
+            "type": "string",
+            "minLength": 1
+          },
+          "kind": {
+            "type": "string",
+            "minLength": 1
+          },
+          "source_revision": {
+            "type": "string",
+            "minLength": 1
+          },
+          "origin_ref": {
+            "type": "string",
+            "minLength": 1
+          },
+          "room_id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "grants": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1
+            }
+          }
+        },
+        "required": [
+          "source_id",
+          "revision",
+          "verification_state"
+        ],
+        "additionalProperties": false
+      },
+      "Grant": {
+        "type": "object",
+        "properties": {
+          "grant_id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "revision": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "verified_operations": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "state": {
+            "type": "string",
+            "minLength": 1
+          },
+          "station_state": {
+            "type": "string",
+            "enum": [
+              "pending",
+              "applied_blocked",
+              "available",
+              "unknown"
+            ]
+          },
+          "saved_at": {
+            "type": "string",
+            "minLength": 1
+          },
+          "operations": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "room_id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "territory": {
+            "type": "string",
+            "minLength": 1
+          },
+          "valid_from": {
+            "type": "string",
+            "minLength": 1
+          },
+          "valid_until": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "evidence_ref": {
+            "type": "string",
+            "minLength": 1
+          },
+          "verification_state": {
+            "type": "string",
+            "enum": [
+              "confirmed",
+              "denied",
+              "unconfirmed",
+              "out_of_scope"
+            ]
+          },
+          "constraints": {
+            "type": "object",
+            "description": "Лимит, область и момент списания по SA-04/07."
+          },
+          "source_id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "version_id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "observed_at": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "grant_id",
+          "revision",
+          "verified_operations"
+        ],
+        "additionalProperties": false
+      },
+      "Assignment": {
+        "type": "object",
+        "properties": {
+          "assignment_id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "revision": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "mode": {
+            "type": "string",
+            "enum": [
+              "preview",
+              "repertoire",
+              "removed"
+            ]
+          },
+          "station_state": {
+            "type": "string",
+            "enum": [
+              "pending",
+              "applied_blocked",
+              "available",
+              "unknown"
+            ]
+          },
+          "observed_at": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "reason": {
+            "type": "string",
+            "minLength": 1
+          },
+          "saved_at": {
+            "type": "string",
+            "minLength": 1,
+            "description": "Время сохранения назначения в облаке."
+          },
+          "manifest_rev": {
+            "type": "string",
+            "minLength": 1
+          },
+          "observed_manifest_rev": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "minLength": 1
+          },
+          "observed_assignment_rev": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 0
+          }
+        },
+        "required": [
+          "assignment_id",
+          "revision",
+          "mode",
+          "station_state",
+          "observed_at",
+          "manifest_rev",
+          "observed_manifest_rev",
+          "observed_assignment_rev"
+        ],
+        "additionalProperties": false,
+        "allOf": [
+          {
+            "if": {
+              "properties": {
+                "observed_at": {
+                  "type": "null"
+                }
+              },
+              "required": [
+                "observed_at"
+              ]
+            },
+            "then": {
+              "properties": {
+                "observed_manifest_rev": {
+                  "type": "null"
+                },
+                "observed_assignment_rev": {
+                  "type": "null"
+                }
+              },
+              "required": [
+                "observed_manifest_rev",
+                "observed_assignment_rev"
+              ]
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "observed_at": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              },
+              "required": [
+                "observed_at"
+              ]
+            },
+            "then": {
+              "properties": {
+                "observed_manifest_rev": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "observed_assignment_rev": {
+                  "type": "integer",
+                  "minimum": 0
+                }
+              },
+              "required": [
+                "observed_manifest_rev",
+                "observed_assignment_rev"
+              ]
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "station_state": {
+                  "enum": [
+                    "available",
+                    "applied_blocked"
+                  ]
+                }
+              },
+              "required": [
+                "station_state"
+              ]
+            },
+            "then": {
+              "properties": {
+                "observed_at": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "observed_manifest_rev": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "observed_assignment_rev": {
+                  "type": "integer",
+                  "minimum": 0
+                }
+              },
+              "required": [
+                "observed_at",
+                "observed_manifest_rev",
+                "observed_assignment_rev"
+              ]
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "mode": {
+                  "const": "removed"
+                }
+              },
+              "required": [
+                "mode"
+              ]
+            },
+            "then": {
+              "properties": {
+                "station_state": {
+                  "enum": [
+                    "unknown",
+                    "pending",
+                    "applied_blocked"
+                  ]
+                }
+              },
+              "required": [
+                "station_state"
+              ]
+            }
+          }
+        ],
+        "description": "manifest_rev и revision — цель. observed_* описывают последний достоверный ACK этой станции. Без наблюдения все три поля наблюдения равны null. available/applied_blocked требуют совпадения обеих ревизий и актуальной оценки допуска. Удалённое назначение после применения получает applied_blocked."
+      },
+      "Members": {
+        "type": "object",
+        "properties": {
+          "revision": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "station_state": {
+            "type": "string",
+            "enum": [
+              "pending",
+              "applied_blocked",
+              "available",
+              "unknown"
+            ]
+          }
+        },
+        "required": [
+          "revision",
+          "items",
+          "station_state"
+        ],
+        "additionalProperties": false
+      },
+      "StaffAssignment": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "revision": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "state": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "required": [
+          "id",
+          "revision",
+          "state"
+        ],
+        "additionalProperties": false
+      },
+      "SourceCreate": {
+        "type": "object",
+        "properties": {
+          "expected_revision": {
+            "const": 0
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "venue_mp3",
+              "supplier_package"
+            ]
+          },
+          "origin_ref": {
+            "type": "string",
+            "minLength": 1
+          },
+          "source_revision": {
+            "type": "string",
+            "minLength": 1
+          },
+          "recording": {
+            "type": "string",
+            "minLength": 1
+          },
+          "room_id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "sha256": {
+            "type": "string",
+            "pattern": "^[0-9a-fA-F]{64}$"
+          },
+          "supplier_item_id": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "required": [
+          "expected_revision",
+          "kind",
+          "origin_ref",
+          "source_revision",
+          "recording",
+          "room_id"
+        ],
+        "additionalProperties": false,
+        "allOf": [
+          {
+            "if": {
+              "properties": {
+                "kind": {
+                  "const": "venue_mp3"
+                }
+              }
+            },
+            "then": {
+              "required": [
+                "sha256"
+              ]
+            },
+            "else": {
+              "required": [
+                "supplier_item_id"
+              ]
+            }
+          }
+        ]
+      },
+      "GrantWrite": {
+        "type": "object",
+        "properties": {
+          "expected_revision": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "operations": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "room_id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "territory": {
+            "type": "string",
+            "minLength": 1
+          },
+          "valid_from": {
+            "type": "string",
+            "minLength": 1
+          },
+          "valid_until": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "evidence_ref": {
+            "type": "string",
+            "minLength": 1
+          },
+          "verification_state": {
+            "type": "string",
+            "enum": [
+              "confirmed",
+              "denied",
+              "unconfirmed",
+              "out_of_scope"
+            ]
+          },
+          "constraints": {
+            "type": "object",
+            "description": "Лимит, область и момент списания по SA-04/07."
+          }
+        },
+        "required": [
+          "expected_revision",
+          "operations",
+          "room_id",
+          "territory",
+          "valid_from",
+          "valid_until",
+          "evidence_ref",
+          "verification_state"
+        ],
+        "additionalProperties": false
+      },
+      "StaffInvite": {
+        "type": "object",
+        "properties": {
+          "expected_revision": {
+            "const": 0
+          },
+          "staff_ref": {
+            "type": "string",
+            "minLength": 1
+          },
+          "role": {
+            "type": "string",
+            "enum": [
+              "host",
+              "sound_engineer"
+            ]
+          },
+          "room_id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "expires_at": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "required": [
+          "expected_revision",
+          "staff_ref",
+          "role",
+          "room_id",
+          "expires_at"
+        ],
+        "additionalProperties": false
+      }
+    }
+  }
+}

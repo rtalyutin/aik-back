@@ -1,0 +1,164 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "SA-13 · Неизменная редакция комплекта",
+  "description": "Ровно один минус и один файл титров в формате v1 этого контракта. Идентификаторы поставки постоянны. Краткоживущие адреса приходят отдельным авторизованным ответом. Отдельно проверяются идентичность редакции, уникальность file_id и фактические байты.",
+  "type": "object",
+  "properties": {
+    "schema_version": {
+      "const": "1.0"
+    },
+    "version_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "manifest_rev": {
+      "type": "string",
+      "minLength": 1
+    },
+    "delivery_kind": {
+      "enum": [
+        "cloud",
+        "direct"
+      ]
+    },
+    "locator": {
+      "type": "string",
+      "minLength": 1
+    },
+    "files": {
+      "type": "array",
+      "minItems": 2,
+      "maxItems": 2,
+      "items": {
+        "$ref": "#/$defs/Asset"
+      },
+      "allOf": [
+        {
+          "contains": {
+            "properties": {
+              "role": {
+                "const": "minus"
+              }
+            },
+            "required": [
+              "role"
+            ]
+          },
+          "minContains": 1,
+          "maxContains": 1
+        },
+        {
+          "contains": {
+            "properties": {
+              "role": {
+                "const": "captions"
+              }
+            },
+            "required": [
+              "role"
+            ]
+          },
+          "minContains": 1,
+          "maxContains": 1
+        }
+      ]
+    }
+  },
+  "required": [
+    "schema_version",
+    "version_id",
+    "manifest_rev",
+    "delivery_kind",
+    "locator",
+    "files"
+  ],
+  "additionalProperties": false,
+  "$defs": {
+    "Asset": {
+      "type": "object",
+      "properties": {
+        "role": {
+          "enum": [
+            "minus",
+            "captions"
+          ]
+        },
+        "file_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "media_type": {
+          "type": "string",
+          "minLength": 1
+        },
+        "size_bytes": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "sha256": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        }
+      },
+      "required": [
+        "role",
+        "file_id",
+        "media_type",
+        "size_bytes",
+        "sha256"
+      ],
+      "additionalProperties": false,
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "role": {
+                "const": "captions"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "media_type": {
+                "const": "application/json"
+              }
+            }
+          },
+          "else": {
+            "properties": {
+              "media_type": {
+                "type": "string",
+                "pattern": "^audio/[^\\s/]+$"
+              }
+            }
+          }
+        }
+      ]
+    }
+  },
+  "examples": [
+    {
+      "schema_version": "1.0",
+      "version_id": "V-DEMO",
+      "manifest_rev": "m1",
+      "delivery_kind": "cloud",
+      "locator": "packs/V-DEMO/m1/manifest",
+      "files": [
+        {
+          "role": "minus",
+          "file_id": "F-M",
+          "media_type": "audio/mpeg",
+          "size_bytes": 192513,
+          "sha256": "a913b4c2a08a4bffb5da08aa37393f597530cbbc4c4038a1baa11b82d16992f1"
+        },
+        {
+          "role": "captions",
+          "file_id": "F-C",
+          "media_type": "application/json",
+          "size_bytes": 1062,
+          "sha256": "bc5435ccacb0cd02b61e4c63420f57ae0780c5462f769f6d990c6afab9e3b371"
+        }
+      ]
+    }
+  ]
+}

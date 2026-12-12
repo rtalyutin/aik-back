@@ -1,0 +1,330 @@
+{
+  "$comment": "SA-14 · Облачный API подготовки песен v1.1.0",
+  "components": {
+    "schemas": {
+      "Upload": {
+        "type": "object",
+        "required": [
+          "target_room_id",
+          "source_id",
+          "file"
+        ],
+        "properties": {
+          "target_room_id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "source_id": {
+            "type": "string",
+            "minLength": 1,
+            "description": "Карточка конкретного исходника с происхождением и основанием, привязана к байтам."
+          },
+          "file": {
+            "type": "string",
+            "format": "binary",
+            "description": "Одна двоичная часть. MIME/имя — подсказки. Сервер проверяет MPEG Layer III и длительность полностью декодированного материала."
+          }
+        },
+        "additionalProperties": false
+      },
+      "Receipt": {
+        "type": "object",
+        "required": [
+          "job_id",
+          "page_ref",
+          "page_url",
+          "status_url",
+          "target_room_id",
+          "accepted_at",
+          "correlation_id",
+          "state"
+        ],
+        "properties": {
+          "job_id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "page_ref": {
+            "type": "string",
+            "minLength": 1
+          },
+          "page_url": {
+            "type": "string",
+            "pattern": "^/songs/[^/?#]+$"
+          },
+          "status_url": {
+            "type": "string",
+            "pattern": "^/cloud/v1/jobs/[^/?#]+$"
+          },
+          "target_room_id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "accepted_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "correlation_id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "state": {
+            "const": "accepted",
+            "description": "Состояние в момент приёма. Для текущего состояния читать status_url."
+          }
+        },
+        "additionalProperties": false
+      },
+      "JobStatus": {
+        "type": "object",
+        "required": [
+          "job_id",
+          "page_ref",
+          "page_url",
+          "target_room_id",
+          "state",
+          "stage",
+          "accepted_at",
+          "updated_at",
+          "result_version_id",
+          "manifest_rev",
+          "error_code",
+          "correlation_id"
+        ],
+        "properties": {
+          "job_id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "page_ref": {
+            "type": "string",
+            "minLength": 1
+          },
+          "page_url": {
+            "type": "string",
+            "pattern": "^/songs/[^/?#]+$"
+          },
+          "target_room_id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "state": {
+            "enum": [
+              "accepted",
+              "running",
+              "reconciling",
+              "manual_review",
+              "succeeded",
+              "failed"
+            ]
+          },
+          "stage": {
+            "enum": [
+              "intake",
+              "separate_submit",
+              "separate_poll",
+              "collect_stems",
+              "asr_submit",
+              "asr_poll",
+              "build",
+              "publish"
+            ]
+          },
+          "accepted_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "result_version_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "minLength": 1
+          },
+          "manifest_rev": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "minLength": 1
+          },
+          "error_code": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "minLength": 1
+          },
+          "correlation_id": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "additionalProperties": false,
+        "allOf": [
+          {
+            "if": {
+              "properties": {
+                "state": {
+                  "const": "succeeded"
+                }
+              }
+            },
+            "then": {
+              "properties": {
+                "stage": {
+                  "const": "publish"
+                },
+                "result_version_id": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "manifest_rev": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              }
+            },
+            "else": {
+              "properties": {
+                "result_version_id": {
+                  "type": "null"
+                },
+                "manifest_rev": {
+                  "type": "null"
+                }
+              }
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "state": {
+                  "const": "failed"
+                }
+              }
+            },
+            "then": {
+              "properties": {
+                "error_code": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              }
+            },
+            "else": {
+              "properties": {
+                "error_code": {
+                  "type": "null"
+                }
+              }
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "state": {
+                  "const": "accepted"
+                }
+              }
+            },
+            "then": {
+              "properties": {
+                "stage": {
+                  "const": "intake"
+                }
+              }
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "state": {
+                  "enum": [
+                    "reconciling",
+                    "manual_review"
+                  ]
+                }
+              }
+            },
+            "then": {
+              "properties": {
+                "stage": {
+                  "enum": [
+                    "separate_submit",
+                    "separate_poll",
+                    "asr_submit",
+                    "asr_poll"
+                  ]
+                }
+              }
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "error_code": {
+                  "enum": [
+                    "UNSUPPORTED_LANGUAGE",
+                    "LANGUAGE_UNDETERMINED"
+                  ]
+                }
+              },
+              "required": [
+                "error_code"
+              ]
+            },
+            "then": {
+              "properties": {
+                "state": {
+                  "const": "failed"
+                },
+                "stage": {
+                  "const": "asr_poll"
+                }
+              }
+            }
+          }
+        ]
+      },
+      "Problem": {
+        "type": "object",
+        "required": [
+          "type",
+          "title",
+          "status",
+          "code",
+          "correlation_id"
+        ],
+        "properties": {
+          "type": {
+            "type": "string",
+            "format": "uri-reference"
+          },
+          "title": {
+            "type": "string",
+            "minLength": 1
+          },
+          "status": {
+            "type": "integer",
+            "minimum": 400,
+            "maximum": 599
+          },
+          "code": {
+            "type": "string",
+            "minLength": 1
+          },
+          "correlation_id": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "additionalProperties": false
+      }
+    }
+  }
+}
